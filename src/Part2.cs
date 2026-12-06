@@ -177,16 +177,16 @@ namespace Jahreskalender
         {
             if (!IsHoliday(d)) return null;
             var e = Easter(d.Year);
-            if (d == new DateTime(d.Year, 1, 1)) return "NEU";
-            if (d == e.AddDays(-2)) return "KAR";
-            if (d == e.AddDays(1)) return "OST";
-            if (d == new DateTime(d.Year, 5, 1)) return "MAI";
-            if (d == e.AddDays(39)) return "HIM";
-            if (d == e.AddDays(50)) return "PFI";
-            if (d == new DateTime(d.Year, 10, 3)) return "EIN";
-            if (d == new DateTime(d.Year, 10, 31)) return "REF";
-            if (d == new DateTime(d.Year, 12, 25)) return "WEI";
-            if (d == new DateTime(d.Year, 12, 26)) return "ZWE";
+            if (d == new DateTime(d.Year, 1, 1)) return "NE";
+            if (d == e.AddDays(-2)) return "KA";
+            if (d == e.AddDays(1)) return "OS";
+            if (d == new DateTime(d.Year, 5, 1)) return "MA";
+            if (d == e.AddDays(39)) return "HI";
+            if (d == e.AddDays(50)) return "PF";
+            if (d == new DateTime(d.Year, 10, 3)) return "EI";
+            if (d == new DateTime(d.Year, 10, 31)) return "RE";
+            if (d == new DateTime(d.Year, 12, 25)) return "WE";
+            if (d == new DateTime(d.Year, 12, 26)) return "ZW";
             return null;
         }
     }

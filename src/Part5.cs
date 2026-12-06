@@ -59,6 +59,18 @@ namespace Jahreskalender
             bar.CloseReq += Close;
 
             FormClosed += (s, e) => store.Save();
+
+            try
+            {
+                var asm = System.Reflection.Assembly.GetExecutingAssembly();
+                var st = asm.GetManifestResourceStream("Jahreskalender.icon.ico");
+                if (st != null)
+                {
+                    Icon = new Icon(st);
+                    st.Dispose();
+                }
+            }
+            catch { }
         }
 
         static FontFamily PickFamily()
