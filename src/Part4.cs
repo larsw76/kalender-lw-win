@@ -174,14 +174,6 @@ namespace Jahreskalender
                         TextRenderer.DrawText(g, d.ToString(CultureInfo.InvariantCulture), f9,
                             new Point(cell.X + px(4), cell.Y + px(1)), ColDay(),
                             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-                        if (date.DayOfWeek == DayOfWeek.Monday)
-                        {
-                            int kw = IsoWeek(date);
-                            TextRenderer.DrawText(g, kw.ToString(CultureInfo.InvariantCulture), f8,
-                                new Point(cell.X + px(4), cell.Bottom - px(11)), ColKw(),
-                                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-                        }
-
                         string left = null;
                         if (date.DayOfWeek == DayOfWeek.Monday)
                             left = IsoWeek(date).ToString(CultureInfo.InvariantCulture);
@@ -192,7 +184,7 @@ namespace Jahreskalender
                             TextRenderer.DrawText(g, left, f8,
                                 new Point(cell.X + px(4), cell.Bottom - px(11)), ColKw(),
                                 TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix |
-                                TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter);
+                                TextFormatFlags.SingleLine);
 
                         for (int row = 0; row < 2; row++)
                         {
