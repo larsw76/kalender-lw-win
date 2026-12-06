@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -120,6 +121,7 @@ namespace Jahreskalender
         Color ColKw() { return store.Dark ? Color.FromArgb(0xFF, 0x7A, 0xC6) : Color.FromArgb(0xE5, 0x39, 0x9B); }
         Color ColVac() { return store.Dark ? Color.FromArgb(0xFF, 0x5C, 0xAA) : Color.FromArgb(0xFF, 0x2F, 0x92); }
         Color ColArrow() { return store.Dark ? Color.FromArgb(0x99, 0x99, 0x99) : Color.FromArgb(0x88, 0x88, 0x88); }
+        Color ColHoliday() { return store.Dark ? Color.FromArgb(0xFF, 0x52, 0x52) : Color.FromArgb(0xC6, 0x28, 0x28); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -155,6 +157,7 @@ namespace Jahreskalender
                 for (int m = 0; m < 12; m++)
                 {
                     int dim = DateTime.DaysInMonth(Year, m + 1);
+                    int prevDim = (m == 0) ? 31 : DateTime.DaysInMonth(Year, m);
                     for (int d = 1; d <= dim; d++)
                     {
                         var cell = CellRect(m, d);
@@ -163,30 +166,45 @@ namespace Jahreskalender
                         if (we || Holidays.IsHoliday(date))
                             g.FillRectangle(hlBrush, cell);
 
-                        g.DrawLine(linePen, cell.X, cell.Y, cell.X + cell.Width - 1, cell.Y);
-                        g.DrawLine(linePen, cell.X, cell.Bottom - 1, cell.X + cell.Width - 1, cell.Bottom - 1);
-                        g.DrawLine(linePen, cell.X, cell.Y, cell.X, cell.Bottom - 1);
+                        g.DrawLine(linePen, cell.X, cell.Bottom - 1, cell.Right - 1, cell.Bottom - 1);
                         g.DrawLine(linePen, cell.Right - 1, cell.Y, cell.Right - 1, cell.Bottom - 1);
+                        if (m == 0 || d > prevDim)
+                            g.DrawLine(linePen, cell.X, cell.Y, cell.X, cell.Bottom - 1);
 
                         TextRenderer.DrawText(g, d.ToString(CultureInfo.InvariantCulture), f9,
                             new Point(cell.X + px(4), cell.Y + px(1)), ColDay(),
                             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-                        int kw = IsoWeek(date);
-                        TextRenderer.DrawText(g, kw.ToString(CultureInfo.InvariantCulture), f8,
-                            new Point(cell.X + px(4), cell.Bottom - px(11)), ColKw(),
-                            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+                        if (date.DayOfWeek == DayOfWeek.Monday)
+                        {
+                            int kw = IsoWeek(date);
+                            TextRenderer.DrawText(g, kw.ToString(CultureInfo.InvariantCulture), f8,
+                                new Point(cell.X + px(4), cell.Bottom - px(11)), ColKw(),
+                                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+                        }
+
+                        string hAbb = Holidays.Abbrev(date);
+                        int hW = 0;
+                        if (hAbb != null)
+                        {
+                            var r2 = LineRect(cell, 1);
+                            TextRenderer.DrawText(g, hAbb, f9, new Point(r2.X, r2.Y), ColHoliday(),
+                                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix |
+                                TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter);
+                            hW = TextRenderer.MeasureText(hAbb, f9).Width + px(4);
+                        }
 
                         for (int row = 0; row < 2; row++)
                         {
                             var en = store.Find(date, row);
                             if (en == null) continue;
                             var rect = LineRect(cell, row);
-                            DrawEntryLine(g, en, rect, textBrush, arrowBrush);
+                            DrawEntryLine(g, en, rect, textBrush, arrowBrush, row == 1 ? hW : 0);
                         }
                     }
                 }
 
                 DateTime jan = new DateTime(Year, 1, 1), dec = new DateTime(Year, 12, 31);
+                var cellColors = new Dictionary<long, List<int>>();
                 foreach (var en in store.Entries)
                 {
                     if (!en.Color.HasValue || !en.End.HasValue) continue;
@@ -195,15 +213,42 @@ namespace Jahreskalender
                     if (end < jan || start > dec) continue;
                     if (start < jan) start = jan;
                     if (end > dec) end = dec;
-                    var col = Color.FromArgb(en.Color.Value);
                     for (var dt = start; dt <= end; dt = dt.AddDays(1))
                     {
                         if (dt.Year != Year) continue;
                         int m = dt.Month - 1, d = dt.Day;
                         if (d > DateTime.DaysInMonth(Year, m + 1)) continue;
-                        var cell = CellRect(m, d);
-                        using (var b = new SolidBrush(col))
+                        long key = (long)m * 100 + d;
+                        List<int> list;
+                        if (!cellColors.TryGetValue(key, out list))
+                        {
+                            list = new List<int>();
+                            cellColors[key] = list;
+                        }
+                        if (!list.Contains(en.Color.Value)) list.Add(en.Color.Value);
+                    }
+                }
+                foreach (var kv in cellColors)
+                {
+                    int m = (int)(kv.Key / 100), d = (int)(kv.Key % 100);
+                    var cell = CellRect(m, d);
+                    var cols = kv.Value;
+                    cols.Sort();
+                    if (cols.Count == 1)
+                    {
+                        using (var b = new SolidBrush(Color.FromArgb(cols[0])))
                             g.FillRectangle(b, cell.Right - px(2), cell.Y, px(2), cell.Height);
+                    }
+                    else
+                    {
+                        int idx = 0;
+                        for (int yy = cell.Y; yy < cell.Bottom - 1; yy += px(2))
+                        {
+                            int hh = Math.Min(px(2), cell.Bottom - 1 - yy);
+                            using (var b = new SolidBrush(Color.FromArgb(cols[idx % cols.Count])))
+                                g.FillRectangle(b, cell.Right - px(2), yy, px(2), hh);
+                            idx++;
+                        }
                     }
                 }
 
@@ -248,18 +293,18 @@ namespace Jahreskalender
             }
         }
 
-        void DrawEntryLine(Graphics g, Entry en, Rectangle rect, Brush textBrush, Brush arrowBrush)
+        void DrawEntryLine(Graphics g, Entry en, Rectangle rect, Brush textBrush, Brush arrowBrush, int prefixW)
         {
             string txt = (en.Text ?? "").Replace("\r", " ").Replace("\n", " ");
             bool hasColor = en.Color.HasValue;
-            int textX = rect.X + (hasColor ? px(9) : 0);
+            int textX = rect.X + prefixW + (hasColor ? px(9) : 0);
             int avail = rect.Right - textX;
 
             if (hasColor)
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (var b = new SolidBrush(Color.FromArgb(en.Color.Value)))
-                    g.FillEllipse(b, rect.X, rect.Y + rect.Height / 2 - px(3), px(6), px(6));
+                    g.FillEllipse(b, rect.X + prefixW, rect.Y + rect.Height / 2 - px(3), px(6), px(6));
                 g.SmoothingMode = SmoothingMode.None;
             }
 

@@ -147,7 +147,7 @@ namespace Jahreskalender
             var host = new ToolStripControlHost(pal) { Margin = new Padding(3) };
             menu.Items.Add(host);
             menu.Items.Add("Ende w\u00E4hlen", null, (s, e) => { menu.Close(); PickEnd(d, row); });
-            menu.Items.Add("reihe l\u00F6schen", null, (s, e) => { menu.Close(); DelRow(d, row); });
+            menu.Items.Add("Reihe l\u00F6schen", null, (s, e) => { menu.Close(); DelRow(d, row); });
             menu.Show(screenPos);
         }
 

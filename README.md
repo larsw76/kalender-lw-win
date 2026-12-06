@@ -18,6 +18,11 @@ speichert automatisch nach `%APPDATA%\Jahreskalender\kalender.json`.
 - **Überlanger Eintrag:** wird abgeschnitten, kleiner Pfeil `›` rechts öffnet ein Modal zum Lesen/Schreiben
 - **Rechtsklick auf Zeile:** Farbwahl (Palette), „Ende wählen“ (Kalender für das Enddatum
   der farbigen Randmarkierung), „reihe löschen“
+- **KW-Zahl:** nur bei Montagen (pink, unten links)
+- **Feiertage:** rotes 3-Buchstaben-Kürzel vor dem zweiten Feldinhalt
+  (NEU, KAR, OST, MAI, HIM, PFI, EIN, REF, WEI, ZWE); der 2. Inhalt rückt dahinter
+- **Terminlinien:** überlagern sich mehrere farbige Linien im selben Feld,
+  mergen sie zu einer gepunkteten Linie (2px-Segmente, Farben rotieren)
 - **Urlaub/Markierung:** 1× Links­klick auf Tageszahl = Start, nochmals auf zweite
   Tageszahl = Ende → pink gepunktete Linie; 2× Linksklick auf dieselbe Tageszahl =
   Ein-Tages-Markierung; Doppel-Rechtsklick auf die Start-Tageszahl löscht sie
