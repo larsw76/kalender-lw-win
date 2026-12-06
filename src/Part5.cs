@@ -215,6 +215,58 @@ namespace Jahreskalender
             return DateTime.TryParse(s, CultureInfo.GetCultureInfo("de-DE"), DateTimeStyles.None, out d);
         }
 
+        static bool TryParseDateStrict(string s, out DateTime d)
+        {
+            d = DateTime.MinValue;
+            s = s.Trim().Trim('"').Trim();
+            foreach (var f in DateFormats)
+                if (DateTime.TryParseExact(s, f, CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
+                    return true;
+            return false;
+        }
+
+        static bool TryParseRange(string s, out DateTime a, out DateTime b)
+        {
+            a = DateTime.MinValue;
+            b = DateTime.MinValue;
+            s = s.Trim().Trim('"').Trim();
+            if (s.IndexOf('-') < 0) return false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (s[i] != '-') continue;
+                DateTime l, r;
+                if (TryParseDateStrict(s.Substring(0, i), out l) && TryParseDateStrict(s.Substring(i + 1), out r))
+                {
+                    a = l;
+                    b = r;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static void AssignEntry(Store store, DateTime d, string title, int? color, DateTime? end)
+        {
+            var e0 = store.Find(d, 0);
+            var e1 = store.Find(d, 1);
+            int target;
+            if (e0 == null || (string.IsNullOrEmpty(e0.Text) && !e0.Color.HasValue))
+                target = 0;
+            else if (e1 == null || (string.IsNullOrEmpty(e1.Text) && !e1.Color.HasValue))
+                target = 1;
+            else target = 1;
+            var en = store.Get(d, target);
+            if (target == 1 && e1 != null && !string.IsNullOrEmpty(e1.Text))
+                en.Text = e1.Text + " \u00B7 " + title;
+            else
+                en.Text = title;
+            if (color.HasValue)
+            {
+                en.Color = color;
+                en.End = end;
+            }
+        }
+
         static string CsvEsc(string s)
         {
             if (s.IndexOf(';') >= 0 || s.IndexOf('"') >= 0 || s.IndexOf('\n') >= 0 || s.IndexOf('\r') >= 0)
@@ -232,7 +284,7 @@ namespace Jahreskalender
             })
             {
                 if (ofd.ShowDialog(this) != DialogResult.OK) return;
-                int imported = 0, skipped = 0;
+                int imported = 0, skipped = 0, rangeIdx = 0;
                 try
                 {
                     var lines = File.ReadAllLines(ofd.FileName);
@@ -242,22 +294,51 @@ namespace Jahreskalender
                         if (line.Length == 0) continue;
                         int idx = line.IndexOfAny(new[] { ';', '\t', ',' });
                         if (idx <= 0) { skipped++; continue; }
-                        DateTime d;
-                        if (!TryParseDate(line.Substring(0, idx), out d)) { skipped++; continue; }
+                        var dateField = line.Substring(0, idx);
                         var title = line.Substring(idx + 1).Trim();
                         if (title.Length >= 2 && title[0] == '"' && title[title.Length - 1] == '"')
                             title = title.Substring(1, title.Length - 2).Replace("\"\"", "\"");
                         if (title.Length == 0) { skipped++; continue; }
 
-                        var e0 = store.Find(d, 0);
-                        var e1 = store.Find(d, 1);
-                        if (e0 == null || (string.IsNullOrEmpty(e0.Text) && !e0.Color.HasValue))
-                            store.Get(d, 0).Text = title;
-                        else if (e1 == null || (string.IsNullOrEmpty(e1.Text) && !e1.Color.HasValue))
-                            store.Get(d, 1).Text = title;
-                        else
-                            store.Get(d, 1).Text = (e1.Text ?? "") + " \u00B7 " + title;
-                        imported++;
+                        DateTime d, d2;
+                        if (TryParseDate(dateField, out d))
+                        {
+                            if (string.Equals(title, "Urlaub", StringComparison.OrdinalIgnoreCase))
+                            {
+                                store.Vacs.RemoveAll(v => v.Start == d && v.End == d);
+                                store.Vacs.Add(new Vac { Start = d, End = d });
+                                imported++;
+                            }
+                            else
+                            {
+                                AssignEntry(store, d, title, null, null);
+                                imported++;
+                            }
+                        }
+                        else if (TryParseRange(dateField, out d, out d2))
+                        {
+                            if (d2 < d) { var t = d; d = d2; d2 = t; }
+                            if (string.Equals(title, "Urlaub", StringComparison.OrdinalIgnoreCase))
+                            {
+                                store.Vacs.RemoveAll(v => v.Start == d && v.End == d2);
+                                store.Vacs.Add(new Vac { Start = d, End = d2 });
+                                imported++;
+                            }
+                            else
+                            {
+                                int argb = PalettePanel.Muted[(rangeIdx * 5) % PalettePanel.Muted.Length];
+                                rangeIdx++;
+                                for (var dt = d; dt <= d2; dt = dt.AddDays(1))
+                                {
+                                    if (dt == d)
+                                        AssignEntry(store, dt, title, argb, d2);
+                                    else
+                                        AssignEntry(store, dt, title, null, null);
+                                    imported++;
+                                }
+                            }
+                        }
+                        else { skipped++; continue; }
                     }
                 }
                 catch (Exception ex)
