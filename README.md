@@ -19,8 +19,9 @@ speichert automatisch nach `%APPDATA%\Jahreskalender\kalender.json`.
 - **Rechtsklick auf Zeile:** Farbwahl (Palette), „Ende wählen“ (Kalender für das Enddatum
   der farbigen Randmarkierung), „reihe löschen“
 - **KW-Zahl:** nur bei Montagen (pink, unten links)
-- **Feiertage:** rotes 3-Buchstaben-Kürzel vor dem zweiten Feldinhalt
-  (NEU, KAR, OST, MAI, HIM, PFI, EIN, REF, WEI, ZWE); der 2. Inhalt rückt dahinter
+- **Feiertags-Kürzel:** 2 Großbuchstaben in KW-Farbe an der KW-Position
+  (NE, KA, OS, MA, HI, PF, EI, RE, WE, ZW); an Montagen dahinter nach Leerzeichen,
+  z. B. `53 KA` — der Feldinhalt wird nicht verschoben
 - **Terminlinien:** überlagern sich mehrere farbige Linien im selben Feld,
   mergen sie zu einer gepunkteten Linie (2px-Segmente, Farben rotieren)
 - **Urlaub/Markierung:** 1× Links­klick auf Tageszahl = Start, nochmals auf zweite
@@ -32,4 +33,5 @@ speichert automatisch nach `%APPDATA%\Jahreskalender\kalender.json`.
 ```
 dotnet publish -c Release -o out
 ```
-(.NET SDK 8, `EnableWindowsTargeting` ist im Projekt gesetzt; Ziel: .NET Framework 4.7.2)
+(.NET SDK 8, `EnableWindowsTargeting` ist im Projekt gesetzt; Ziel: .NET Framework 4.7.2.
+Das Programmicon liegt als `icon.ico` vor und ist in der .exe eingebettet.)

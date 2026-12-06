@@ -182,23 +182,24 @@ namespace Jahreskalender
                                 TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
                         }
 
+                        string left = null;
+                        if (date.DayOfWeek == DayOfWeek.Monday)
+                            left = IsoWeek(date).ToString(CultureInfo.InvariantCulture);
                         string hAbb = Holidays.Abbrev(date);
-                        int hW = 0;
                         if (hAbb != null)
-                        {
-                            var r2 = LineRect(cell, 1);
-                            TextRenderer.DrawText(g, hAbb, f9, new Point(r2.X, r2.Y), ColHoliday(),
+                            left = (left == null) ? hAbb : left + " " + hAbb;
+                        if (left != null)
+                            TextRenderer.DrawText(g, left, f8,
+                                new Point(cell.X + px(4), cell.Bottom - px(11)), ColKw(),
                                 TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix |
                                 TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter);
-                            hW = TextRenderer.MeasureText(hAbb, f9).Width + px(4);
-                        }
 
                         for (int row = 0; row < 2; row++)
                         {
                             var en = store.Find(date, row);
                             if (en == null) continue;
                             var rect = LineRect(cell, row);
-                            DrawEntryLine(g, en, rect, textBrush, arrowBrush, row == 1 ? hW : 0);
+                            DrawEntryLine(g, en, rect, textBrush, arrowBrush);
                         }
                     }
                 }
@@ -293,18 +294,18 @@ namespace Jahreskalender
             }
         }
 
-        void DrawEntryLine(Graphics g, Entry en, Rectangle rect, Brush textBrush, Brush arrowBrush, int prefixW)
+        void DrawEntryLine(Graphics g, Entry en, Rectangle rect, Brush textBrush, Brush arrowBrush)
         {
             string txt = (en.Text ?? "").Replace("\r", " ").Replace("\n", " ");
             bool hasColor = en.Color.HasValue;
-            int textX = rect.X + prefixW + (hasColor ? px(9) : 0);
+            int textX = rect.X + (hasColor ? px(9) : 0);
             int avail = rect.Right - textX;
 
             if (hasColor)
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (var b = new SolidBrush(Color.FromArgb(en.Color.Value)))
-                    g.FillEllipse(b, rect.X + prefixW, rect.Y + rect.Height / 2 - px(3), px(6), px(6));
+                    g.FillEllipse(b, rect.X, rect.Y + rect.Height / 2 - px(3), px(6), px(6));
                 g.SmoothingMode = SmoothingMode.None;
             }
 
