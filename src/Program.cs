@@ -167,9 +167,26 @@ namespace Jahreskalender
                             }
                     }
                 }
+                CleanupRanges(s);
             }
             catch { }
             return s;
+        }
+
+        static void CleanupRanges(Store s)
+        {
+            foreach (var en in s.Entries)
+            {
+                if (!en.Color.HasValue || !en.End.HasValue) continue;
+                if (en.End.Value <= en.Date) continue;
+                for (int i = s.Entries.Count - 1; i >= 0; i--)
+                {
+                    var o = s.Entries[i];
+                    if (o.Color.HasValue || o.Text != en.Text) continue;
+                    if (o.Date <= en.Date || o.Date > en.End.Value) continue;
+                    o.Text = "";
+                }
+            }
         }
 
         static List<object> GetList(Dictionary<string, object> d, string k)
