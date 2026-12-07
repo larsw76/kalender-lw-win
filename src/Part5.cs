@@ -353,15 +353,10 @@ namespace Jahreskalender
                             {
                                 int argb = PalettePanel.Muted[(rangeIdx * 5) % PalettePanel.Muted.Length];
                                 rangeIdx++;
+                                AssignEntry(store, d, title, argb, d2);
+                                imported++;
                                 for (var dt = d; dt <= d2; dt = dt.AddDays(1))
-                                {
-                                    if (dt == d)
-                                        AssignEntry(store, dt, title, argb, d2);
-                                    else
-                                        AssignEntry(store, dt, title, null, null);
-                                    imported++;
                                     CountYear(years, dt.Year);
-                                }
                             }
                         }
                         else { skipped++; continue; }
@@ -415,9 +410,19 @@ namespace Jahreskalender
                     .Where(e => !string.IsNullOrEmpty(e.Text))
                     .OrderBy(e => e.Date).ThenBy(e => e.Row))
                 {
-                    sb.Append(en.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))
-                      .Append(';')
-                      .Append(CsvEsc(en.Text))
+                    if (en.Color.HasValue && en.End.HasValue && en.End.Value > en.Date)
+                    {
+                        sb.Append(en.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))
+                          .Append('-')
+                          .Append(en.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))
+                          .Append(';');
+                    }
+                    else
+                    {
+                        sb.Append(en.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))
+                          .Append(';');
+                    }
+                    sb.Append(CsvEsc(en.Text))
                       .Append("\r\n");
                     count++;
                 }
