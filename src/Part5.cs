@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Text;
 using System.Globalization;
@@ -257,6 +258,13 @@ namespace Jahreskalender
             return false;
         }
 
+        static void CountYear(Dictionary<int, int> years, int y)
+        {
+            int n;
+            years.TryGetValue(y, out n);
+            years[y] = n + 1;
+        }
+
         static void AssignEntry(Store store, DateTime d, string title, int? color, DateTime? end)
         {
             var e0 = store.Find(d, 0);
@@ -297,6 +305,7 @@ namespace Jahreskalender
             {
                 if (ofd.ShowDialog(this) != DialogResult.OK) return;
                 int imported = 0, skipped = 0, rangeIdx = 0;
+                var years = new Dictionary<int, int>();
                 try
                 {
                     var lines = File.ReadAllLines(ofd.FileName);
@@ -320,11 +329,13 @@ namespace Jahreskalender
                                 store.Vacs.RemoveAll(v => v.Start == d && v.End == d);
                                 store.Vacs.Add(new Vac { Start = d, End = d });
                                 imported++;
+                                CountYear(years, d.Year);
                             }
                             else
                             {
                                 AssignEntry(store, d, title, null, null);
                                 imported++;
+                                CountYear(years, d.Year);
                             }
                         }
                         else if (TryParseRange(dateField, out d, out d2))
@@ -335,6 +346,8 @@ namespace Jahreskalender
                                 store.Vacs.RemoveAll(v => v.Start == d && v.End == d2);
                                 store.Vacs.Add(new Vac { Start = d, End = d2 });
                                 imported++;
+                                for (var dv = d; dv <= d2; dv = dv.AddDays(1))
+                                    CountYear(years, dv.Year);
                             }
                             else
                             {
@@ -347,6 +360,7 @@ namespace Jahreskalender
                                     else
                                         AssignEntry(store, dt, title, null, null);
                                     imported++;
+                                    CountYear(years, dt.Year);
                                 }
                             }
                         }
@@ -359,8 +373,25 @@ namespace Jahreskalender
                         "Import", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
+                var yl = new List<int>(years.Keys);
+                yl.Sort();
+                int best = year, bestN = -1;
+                foreach (var kv in years)
+                    if (kv.Value > bestN) { bestN = kv.Value; best = kv.Key; }
+                if (yl.Count > 0 && best != year)
+                {
+                    grid.CommitEdit();
+                    year = best;
+                    grid.PendingStart = null;
+                    grid.Year = year;
+                    bar.Year = year;
+                    bar.Invalidate();
+                }
                 Touch();
-                MessageBox.Show(this, imported + " Termin(e) importiert" +
+                string yTxt = yl.Count == 0 ? ""
+                    : " (" + (yl.Count == 1 ? "Jahr " : "Jahre ") +
+                      string.Join(", ", yl) + ")";
+                MessageBox.Show(this, imported + " Termin(e) importiert" + yTxt +
                     (skipped > 0 ? ", " + skipped + " Zeile(n) \u00FCbersprungen." : "."),
                     "Import", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
