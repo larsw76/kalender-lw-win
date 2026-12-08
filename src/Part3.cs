@@ -12,15 +12,16 @@ namespace Jahreskalender
     {
         public int Year;
         public bool Dark;
+        public bool Half;
         public float S = 1f;
 
-        public event Action PrevYear, NextYear, ToggleDark, Import, Export, CloseReq;
+        public event Action PrevYear, NextYear, ToggleDark, ToggleHalf, Import, Export, CloseReq;
 
         Font fIcon, fYear, fFall;
         bool hasMdl2 = true;
         int hover = -1;
 
-        Rectangle[] btn;   // 0 prev, 1 next, 2 dark, 3 import, 4 export, 5 close
+        Rectangle[] btn;   // 0 prev, 1 next, 2 dark, 3 import, 4 export, 5 half, 6 close
         Rectangle yearRect;
 
         int px(int v) { return (int)Math.Round(v * S); }
@@ -45,7 +46,7 @@ namespace Jahreskalender
 
         public void UpdateLayout()
         {
-            btn = new Rectangle[6];
+            btn = new Rectangle[7];
             int bw = px(30), bh = px(24);
             int y = (Height - bh) / 2;
             int x = px(6);
@@ -53,9 +54,10 @@ namespace Jahreskalender
             yearRect = new Rectangle(x, y, px(74), bh); x += yearRect.Width + px(4);
             btn[1] = new Rectangle(x, y, bw, bh);
             int rx = Width - px(6) - bw;
-            btn[5] = new Rectangle(rx, y, bw, bh); rx -= bw + px(4);
+            btn[6] = new Rectangle(rx, y, bw, bh); rx -= bw + px(4);
             btn[4] = new Rectangle(rx, y, bw, bh); rx -= bw + px(4);
             btn[3] = new Rectangle(rx, y, bw, bh); rx -= bw + px(4);
+            btn[5] = new Rectangle(rx, y, bw, bh); rx -= bw + px(4);
             btn[2] = new Rectangle(rx, y, bw, bh);
         }
 
@@ -70,7 +72,8 @@ namespace Jahreskalender
                     case 2: return Dark ? "\uE706" : "\uE708";
                     case 3: return "\uE896";
                     case 4: return "\uE898";
-                    case 5: return "\uE8BB";
+                    case 5: return Half ? "\uE73F" : "\uE740";
+                    case 6: return "\uE8BB";
                 }
             }
             switch (i)
@@ -80,7 +83,8 @@ namespace Jahreskalender
                 case 2: return Dark ? "*" : "o";
                 case 3: return "v";
                 case 4: return "^";
-                case 5: return "x";
+                case 5: return Half ? "\u29C9" : "\u25A1";
+                case 6: return "x";
             }
             return "";
         }
@@ -134,9 +138,10 @@ namespace Jahreskalender
             if (h == 0 && PrevYear != null) PrevYear();
             if (h == 1 && NextYear != null) NextYear();
             if (h == 2 && ToggleDark != null) ToggleDark();
+            if (h == 5 && ToggleHalf != null) ToggleHalf();
             if (h == 3 && Import != null) Import();
             if (h == 4 && Export != null) Export();
-            if (h == 5 && CloseReq != null) CloseReq();
+            if (h == 6 && CloseReq != null) CloseReq();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -155,7 +160,7 @@ namespace Jahreskalender
                 for (int i = 0; i < btn.Length; i++)
                 {
                     bool hov = i == hover;
-                    if (i == 5 && hov)
+                    if (i == 6 && hov)
                     {
                         using (var hb = new SolidBrush(Color.FromArgb(0xE8, 0x11, 0x23)))
                             g.FillRectangle(hb, btn[i]);

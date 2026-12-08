@@ -17,6 +17,7 @@ namespace Jahreskalender
         readonly Store store;
         readonly FontFamily fam;
         int year;
+        bool half;
 
         int px(int v)
         {
@@ -55,6 +56,7 @@ namespace Jahreskalender
             bar.PrevYear += () => ShiftYear(-1);
             bar.NextYear += () => ShiftYear(1);
             bar.ToggleDark += ToggleDark;
+            bar.ToggleHalf += ToggleHalfScreen;
             bar.Import += ImportCsv;
             bar.Export += ExportCsv;
             bar.CloseReq += Close;
@@ -107,6 +109,31 @@ namespace Jahreskalender
             grid.PendingStart = null;
             grid.Year = year;
             bar.Year = year;
+            bar.Invalidate();
+            grid.Invalidate();
+        }
+
+        void ToggleHalfScreen()
+        {
+            grid.CommitEdit();
+            if (!half)
+            {
+                var wa = Screen.PrimaryScreen.WorkingArea;
+                half = true;
+                bar.Half = true;
+                WindowState = FormWindowState.Normal;
+                FormBorderStyle = FormBorderStyle.Sizable;
+                Bounds = new Rectangle(wa.Right - wa.Width / 2, wa.Top,
+                    wa.Width / 2, wa.Height);
+            }
+            else
+            {
+                half = false;
+                bar.Half = false;
+                FormBorderStyle = FormBorderStyle.None;
+                WindowState = FormWindowState.Maximized;
+                Bounds = Screen.PrimaryScreen.Bounds;
+            }
             bar.Invalidate();
             grid.Invalidate();
         }
