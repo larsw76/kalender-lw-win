@@ -10,6 +10,9 @@ speichert automatisch nach `%APPDATA%\Jahreskalender\kalender.json`.
 ## Bedienung
 - **Jahr wechseln:** Pfeil-Buttons oben links (oder Strg+← / Strg+→)
 - **Darkmode:** Mond/Sonne-Button oben rechts
+- **Halb-Bildschirm:** Rahmen-Button (zwischen Darkmode und Import) stellt den
+  Kalender auf die rechte Bildschirmhälfte um (verschiebbar/vergrößerbar),
+  erneuter Klick zurück in den Vollbildmodus
 - **Import/Export:** Download/Upload-Buttons (CSV, UTF-8: `Datum;Titel`,
   Trenner ; , oder Tab, Formate z. B. `24.12.2026`, `2026-12-24`;
   Bereiche `1.3.27-10.3.27;Titel` tragen den Eintrag nur auf dem ersten Tag ein
